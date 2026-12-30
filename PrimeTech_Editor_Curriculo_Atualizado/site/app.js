@@ -47,6 +47,9 @@
       const input = document.getElementById(id);
       if (input && typeof data[id] === 'string') input.value = data[id];
     });
+    photoData = '';
+    photoImage = null;
+    photoControls.hidden = true;
     if (typeof data.photo === 'string' && data.photo.startsWith('data:image/')) {
       photoData = data.photo;
       photoImage = new Image();
@@ -379,7 +382,7 @@
   }
 
   document.getElementById('choosePhoto').addEventListener('click', () => {
-    if (!isOwnerView) photoInput.click();
+    if (!isOwnerView || adminEditing) photoInput.click();
   });
 
   photoInput.addEventListener('change', async event => {
@@ -402,7 +405,7 @@
   });
 
   document.getElementById('removePhoto').addEventListener('click', () => {
-    if (isOwnerView) return;
+    if (isOwnerView && !adminEditing) return;
     photoData = '';
     photoImage = null;
     photoInput.value = '';
