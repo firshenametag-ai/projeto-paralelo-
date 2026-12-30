@@ -7,7 +7,10 @@
   const frame = document.getElementById('photoPicker');
   const photoInput = document.getElementById('photoInput');
   const pdfStatus = document.getElementById('pdfStatus');
+  const resume = document.getElementById('resume');
+  const previewWrap = document.querySelector('.preview-wrap');
   let photoData = '';
+  let previewScale = 1;
   const params = new URLSearchParams(location.search);
   const incomingId = params.get('curriculo');
   const isOwnerView = Boolean(incomingId);
@@ -16,7 +19,7 @@
     const name = document.querySelector('[data-key="name"]').innerText.trim();
     document.getElementById('footerName').textContent = name || 'Nome Completo';
     const contact = document.querySelector('[data-key="contact"]').innerText;
-    const match = contact.match(/(?:TEL\s*:\s*)([^\n]+)/i);
+    const match = contact.match(/(?:TEL\\s*:\\s*)([^\\n]+)/i);
     document.getElementById('footerPhone').textContent = match ? match[1].trim() : '(00) 00000-0000';
   }
 
@@ -31,7 +34,7 @@
   }
 
   function safeHtml(value) {
-    return String(value || '').replace(/<(?!br\s*\/?\s*>)[^>]*>/gi, '').replace(/<br\s*\/?\s*>/gi, '<br>');
+    return String(value || '').replace(/<(?!br\\s*\\/?\\s*>)[^>]*>/gi, '').replace(/<br\\s*\\/?\\s*>/gi, '<br>');
   }
 
   function applyData(data) {
@@ -65,9 +68,21 @@
   }
 
   function updateCrop() {
-    photo.style.transform = `scale(${Number(document.getElementById('zoom').value) / 100})`;
+    const zoom = Number(document.getElementById('zoom').value) / 100;
+    photo.style.transform = `scale(${zoom})`;
     photo.style.objectPosition = `${document.getElementById('posX').value}% ${document.getElementById('posY').value}%`;
   }
+
+  function fitPreview() {
+    if (!previewWrap || !resume) return;
+    const available = Math.max(240, previewWrap.clientWidth - 16);
+    previewScale = window.matchMedia('(max-width: 900px)').matches ? Math.min(1, available / 768) : 1;
+    resume.style.zoom = String(previewScale);
+    previewWrap.style.height = window.matchMedia('(max-width: 900px)').matches
+      ? `${Math.ceil(1086 * previewScale + 24)}px` : '';
+  }
+  window.addEventListener('resize', fitPreview, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(fitPreview, 120), { passive: true });
 
   function restore() {
     try { applyData(JSON.parse(localStorage.getItem(stateKey) || '{}')); }
@@ -84,15 +99,17 @@
         const image = new Image();
         image.onerror = () => reject(new Error('O arquivo selecionado não é uma imagem válida.'));
         image.onload = () => {
-          const maxSide = 1200;
+          const maxSide = 1600;
           const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(image.width * ratio));
           canvas.height = Math.max(1, Math.round(image.height * ratio));
           const context = canvas.getContext('2d');
           if (!context) return reject(new Error('Não foi possível processar a fotografia.'));
+          context.imageSmoothingEnabled = true;
+          context.imageSmoothingQuality = 'high';
           context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.78));
+          resolve(canvas.toDataURL('image/jpeg', 0.84));
         };
         image.src = reader.result;
       };
@@ -106,6 +123,7 @@
     if (!file.type.startsWith('image/')) { alert('Selecione um arquivo de imagem.'); photoInput.value = ''; return; }
     try {
       photoData = await prepareImage(file); photo.src = photoData;
+      if (photo.decode) await photo.decode();
       frame.classList.add('has-photo'); updateCrop(); save();
     } catch (error) { alert(error.message || 'Não foi possível carregar a fotografia.'); }
   });
@@ -120,19 +138,39 @@
     if (!isOwnerView && confirm('Apagar o rascunho salvo neste navegador?')) { localStorage.removeItem(stateKey); location.reload(); }
   });
 
+  async function waitForImages(element) {
+    const images = [...element.querySelectorAll('img')];
+    await Promise.all(images.map(async (img) => {
+      if (!img.src) return;
+      if (img.decode) { try { await img.decode(); } catch (_) {} }
+      else if (!img.complete) await new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+    }));
+  }
+
   async function makePdf() {
     if (typeof window.html2pdf !== 'function') throw new Error('O gerador de PDF não carregou. Verifique a internet.');
     syncFooter();
+    await document.fonts.ready;
+    await waitForImages(resume);
     const name = (document.querySelector('[data-key="name"]').innerText.trim() || 'curriculo')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
-    const element = document.getElementById('resume');
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
     const options = { margin: 0, filename: `${name}-curriculo.pdf`, image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
-    const blob = await window.html2pdf().set(options).from(element).outputPdf('blob');
-    const url = URL.createObjectURL(blob); const link = document.createElement('a');
-    link.href = url; link.download = options.filename; document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 120000);
+      html2canvas: { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false, width: 768, height: 1086, windowWidth: 768, scrollX: 0, scrollY: 0 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] } };
+    const previousZoom = resume.style.zoom;
+    const previousHeight = previewWrap.style.height;
+    resume.style.zoom = '1';
+    previewWrap.style.height = '';
+    try {
+      const blob = await window.html2pdf().set(options).from(resume).outputPdf('blob');
+      const url = URL.createObjectURL(blob); const link = document.createElement('a');
+      link.href = url; link.download = options.filename; document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } finally {
+      resume.style.zoom = previousZoom || '';
+      previewWrap.style.height = previousHeight || '';
+    }
   }
 
   async function loadIncoming() {
@@ -140,6 +178,7 @@
     const result = await response.json();
     if (!response.ok || !result.data) throw new Error(result.error || 'Este link não existe ou expirou.');
     applyData(result.data);
+    await waitForImages(resume);
     document.getElementById('ownerBar').hidden = false;
     document.querySelector('.instructions').hidden = true;
     document.getElementById('saveState').textContent = 'Visualização do currículo recebido';
@@ -177,12 +216,14 @@
   });
 
   async function start() {
+    fitPreview();
     if (isOwnerView) {
       try { await loadIncoming(); }
       catch (error) { document.querySelector('.instructions').hidden = false; document.querySelector('.instructions h1').textContent = 'Link indisponível';
         document.querySelector('.instructions p:not(.eyebrow)').textContent = error.message; document.getElementById('sendResumeBtn').hidden = true; }
     } else restore();
     syncFooter();
+    fitPreview();
   }
   start();
 })();
