@@ -290,7 +290,7 @@
       if (firstLine) experienceLines.push(firstLine);
       if (secondLine) experienceLines.push(secondLine);
     }
-    const experienceOverflow = drawBulletBlock(experienceLines.join('\\n'), 695, 275, 10, 20);
+    const experienceOverflow = drawBulletBlock(experienceLines.join('\n'), 695, 275, 10, 20);
 
     drawStaticAdditional();
 
