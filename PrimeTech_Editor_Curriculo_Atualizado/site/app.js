@@ -4,8 +4,9 @@
   const PAGE = { width: 1193, height: 1686, scale: 2 };
   const canvas = document.getElementById('resumeCanvas');
   const ctx = canvas.getContext('2d', { alpha: false });
-  const fields = ['name','civilStatus','birthDate','email','city','address','neighborhood','cep','education','courses','experience'];
-  const stateKey = 'primetech-curriculo-modelo-fixo-v1';
+  const experienceFields = Array.from({ length: 4 }, (_, i) => [`exp${i + 1}Company`, `exp${i + 1}Role`, `exp${i + 1}Period`, `exp${i + 1}City`]).flat();
+  const fields = ['name','civilStatus','birthDate','phone','email','city','address','neighborhood','cep','education','courses', ...experienceFields];
+  const stateKey = 'primetech-curriculo-modelo-fixo-v2';
   const saveState = document.getElementById('saveState');
   const pdfStatus = document.getElementById('pdfStatus');
   const photoInput = document.getElementById('photoInput');
@@ -38,6 +39,8 @@
   }
 
   function applyData(data) {
+    // Compatibilidade com links antigos que ainda guardam a experiência em um único texto.
+    if (typeof data.experience === 'string' && !data.exp1Company) data.exp1Company = data.experience;
     fields.forEach(id => {
       const input = document.getElementById(id);
       if (input && typeof data[id] === 'string') input.value = data[id];
@@ -252,6 +255,7 @@
     const civil = value('civilStatus');
     const birth = value('birthDate');
     const email = value('email');
+    const phone = value('phone');
 
     drawCentered(name, 744, 111, 650, 'Arial', 'bold', 42, 24);
 
@@ -264,7 +268,7 @@
 
     const personal = [civil ? 'ESTADO CIVIL: ' + civil : '', birth ? 'DATA DE NASC: ' + birth : ''].filter(Boolean).join('   ');
     drawCentered(personal, 650, 335, 820, 'Georgia, "Times New Roman", serif', 'normal', 23, 17);
-    drawCentered('(00) 00000-0000', 650, 368, 500, 'Georgia, "Times New Roman", serif', 'bold', 23, 18);
+    drawCentered(phone, 650, 368, 500, 'Georgia, "Times New Roman", serif', 'bold', 23, 18);
     drawCentered(email, 650, 400, 700, 'Georgia, "Times New Roman", serif', 'normal', 22, 16);
 
     drawSectionHeading('FORMAÇÃO', 495);
@@ -274,7 +278,19 @@
     const coursesOverflow = drawBulletBlock(value('courses'), 615, 54, 2, 22);
 
     drawSectionHeading('EXPERIÊNCIA PROFISSIONAL', 650);
-    const experienceOverflow = drawBulletBlock(value('experience'), 695, 275, 10, 22);
+    const experienceLines = [];
+    for (let i = 1; i <= 4; i++) {
+      const company = value(`exp${i}Company`);
+      const role = value(`exp${i}Role`);
+      const period = value(`exp${i}Period`);
+      const expCity = value(`exp${i}City`);
+      if (![company, role, period, expCity].some(Boolean)) continue;
+      const firstLine = [company && `Empresa: ${company}`, role && `Cargo: ${role}`].filter(Boolean).join('  |  ');
+      const secondLine = [period && `Período: ${period}`, expCity && `Cidade: ${expCity}`].filter(Boolean).join('  |  ');
+      if (firstLine) experienceLines.push(firstLine);
+      if (secondLine) experienceLines.push(secondLine);
+    }
+    const experienceOverflow = drawBulletBlock(experienceLines.join('\\n'), 695, 275, 10, 20);
 
     drawStaticAdditional();
 
@@ -283,7 +299,7 @@
     ctx.textAlign = 'center';
     ctx.fillText(name, 596, 1395);
     setFont('bold 25px Georgia, "Times New Roman", serif');
-    ctx.fillText('(00) 00000-0000', 596, 1442);
+    ctx.fillText(phone, 596, 1442);
     ctx.textAlign = 'left';
 
     if (educationOverflow || coursesOverflow || experienceOverflow) {
@@ -413,7 +429,8 @@
   document.getElementById('sendResumeBtn').addEventListener('click', async () => {
     const data = collectData();
     if (!data.name) { alert('Preencha o nome completo antes de enviar.'); document.getElementById('name').focus(); return; }
-    if (!data.education || !data.courses || !data.experience) {
+    const hasExperience = experienceFields.some(id => String(data[id] || '').trim());
+    if (!data.education || !data.courses || !hasExperience) {
       if (!confirm('Alguns campos de formação, cursos ou experiência estão vazios. Deseja continuar?')) return;
     }
     const overflow = pdfStatus.textContent.includes('Atenção:');
