@@ -1,0 +1,15 @@
+name = "primetech-curriculos-cleanup"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "primetech-curriculos"
+database_id = "PREENCHER_COM_O_ID_DO_D1"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "primetech-curriculos-fotos"
