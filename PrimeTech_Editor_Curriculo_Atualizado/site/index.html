@@ -41,6 +41,7 @@
         <label>Estado civil<input id="civilStatus" maxlength="25" placeholder="Ex.: Solteiro(a)"></label>
         <label>Data de nascimento<input id="birthDate" maxlength="10" placeholder="DD/MM/AAAA"></label>
       </div>
+      <label>Telefone / WhatsApp<input id="phone" type="tel" maxlength="25" autocomplete="tel" placeholder="(00) 00000-0000"></label>
       <label>E-mail<input id="email" type="email" maxlength="90" autocomplete="email" placeholder="seuemail@exemplo.com"></label>
     </section>
 
@@ -66,12 +67,46 @@
 
     <section class="form-section">
       <h2>Experiência profissional</h2>
-      <label>Experiências<textarea id="experience" rows="7" maxlength="1200" placeholder="Digite as informações por linha. Exemplo:
-Empresa: Nome da empresa
-Cargo: Sua função
-Período: Duração
-Cidade: Cidade/UF"></textarea></label>
-      <p class="field-help">O espaço desta seção é fixo no currículo. Textos longos são ajustados dentro da área, sem empurrar as outras partes da página.</p>
+      <p class="field-help">Preencha até quatro experiências. Cada informação tem seu próprio campo.</p>
+      <div class="experience-list">
+        <div class="experience-card">
+          <strong>Experiência 1</strong>
+          <label>Empresa<input id="exp1Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp1Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp1Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp1City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+        <div class="experience-card">
+          <strong>Experiência 2</strong>
+          <label>Empresa<input id="exp2Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp2Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp2Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp2City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+        <div class="experience-card">
+          <strong>Experiência 3</strong>
+          <label>Empresa<input id="exp3Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp3Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp3Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp3City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+        <div class="experience-card">
+          <strong>Experiência 4</strong>
+          <label>Empresa<input id="exp4Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp4Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp4Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp4City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+      </div>
+      <p class="field-help">As quatro experiências serão organizadas dentro do espaço fixo do currículo.</p>
     </section>
 
     <section class="form-section photo-section">

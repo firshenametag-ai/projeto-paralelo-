@@ -66,3 +66,9 @@ body.owner-view .preview-heading span{display:none}
  .preview-panel,.preview-wrap{display:block!important;width:210mm!important;height:297mm!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;overflow:hidden!important}
  #resumeCanvas{display:block!important;width:210mm!important;height:297mm!important;max-width:none!important;aspect-ratio:auto!important;box-shadow:none!important}
 }
+.experience-list{display:grid;gap:12px}
+.experience-card{padding:12px;border:1px solid #dce3ea;border-radius:9px;background:#f8fafc}
+.experience-card>strong{display:block;margin:0 0 10px;color:#126db0;font-size:12px}
+.experience-card label{margin-bottom:10px}
+.experience-card .field-grid{gap:8px}
+@media(max-width:560px){.experience-card .field-grid{grid-template-columns:1fr}}
