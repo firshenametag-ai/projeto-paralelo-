@@ -231,6 +231,14 @@
     ctx.fillText('CURRICULUM', 171, 42);
 
     drawPhoto();
+
+    // Linha horizontal e posição do rodapé iguais ao modelo original.
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(131, 1337);
+    ctx.lineTo(1120, 1337);
+    ctx.stroke();
   }
 
   function drawResume() {
