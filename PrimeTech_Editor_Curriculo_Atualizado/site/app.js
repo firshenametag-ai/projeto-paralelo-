@@ -363,7 +363,7 @@
   }
 
   async function loadIncoming() {
-    const response = await fetch(`/.netlify/functions/resumes?id=${encodeURIComponent(incomingId)}`, { cache: 'no-store' });
+    const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, { cache: 'no-store' });
     const result = await response.json();
     if (!response.ok || !result.data) throw new Error(result.error || 'Este link não existe ou expirou.');
     applyData(result.data);
@@ -453,7 +453,7 @@
     button.textContent = 'Preparando link...';
     pdfStatus.textContent = 'Criando o link do currículo...';
     try {
-      const response = await fetch('/.netlify/functions/resumes', {
+      const response = await fetch('/api/resumes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data })
@@ -478,7 +478,7 @@
     const button = document.getElementById('ownerEditBtn');
     button.disabled = true;
     try {
-      const response = await fetch('/.netlify/functions/resumes?action=auth', {
+      const response = await fetch('/api/resumes?action=auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })
@@ -514,7 +514,7 @@
     button.disabled = true;
     button.textContent = 'Salvando...';
     try {
-      const response = await fetch(`/.netlify/functions/resumes?id=${encodeURIComponent(incomingId)}`, {
+      const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -546,6 +546,37 @@
     } finally {
       button.disabled = false;
       button.textContent = 'Baixar currículo em PDF';
+    }
+  });
+
+  document.getElementById('ownerDeleteBtn')?.addEventListener('click', async () => {
+    if (!incomingId) return;
+    if (!confirm('O PDF já foi baixado e conferido? Esta ação apagará definitivamente o currículo e a fotografia do servidor.')) return;
+    const password = prompt('Digite a senha administrativa da Prime Tech para excluir este currículo:');
+    if (!password) return;
+    const button = document.getElementById('ownerDeleteBtn');
+    button.disabled = true;
+    try {
+      const authResponse = await fetch('/api/resumes?action=auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const authResult = await authResponse.json();
+      if (!authResponse.ok || !authResult.authorized) throw new Error(authResult.error || 'Senha administrativa incorreta.');
+      const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${password}` }
+      });
+      const result = await response.json();
+      if (!response.ok || !result.deleted) throw new Error(result.error || 'Não foi possível excluir o currículo.');
+      document.getElementById('ownerBar').innerHTML = '<strong>Atendimento finalizado.</strong><span>O currículo e a fotografia foram excluídos do servidor. O PDF baixado permanece no seu dispositivo.</span>';
+      document.getElementById('editorPanel').hidden = true;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      history.replaceState({}, '', location.pathname);
+    } catch (error) {
+      alert(error.message || 'Falha ao excluir o currículo.');
+      button.disabled = false;
     }
   });
 
