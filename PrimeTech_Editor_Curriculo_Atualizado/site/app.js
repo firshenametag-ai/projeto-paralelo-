@@ -1,115 +1,325 @@
 (() => {
   'use strict';
-  const fields = [...document.querySelectorAll('[data-key]')];
-  const stateKey = 'primetech-curriculo-rascunho-v3';
+
+  const PAGE = { width: 1193, height: 1686, scale: 2 };
+  const canvas = document.getElementById('resumeCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const fields = ['name','civilStatus','birthDate','email','city','address','neighborhood','cep','education','courses','experience'];
+  const stateKey = 'primetech-curriculo-modelo-fixo-v1';
   const saveState = document.getElementById('saveState');
-  const photo = document.getElementById('photoPreview');
-  const frame = document.getElementById('photoPicker');
-  const photoInput = document.getElementById('photoInput');
   const pdfStatus = document.getElementById('pdfStatus');
-  const resume = document.getElementById('resume');
-  const previewWrap = document.querySelector('.preview-wrap');
-  let photoData = '';
-  let previewScale = 1;
+  const photoInput = document.getElementById('photoInput');
+  const photoControls = document.getElementById('photoControls');
   const params = new URLSearchParams(location.search);
   const incomingId = params.get('curriculo');
   const isOwnerView = Boolean(incomingId);
+  const values = Object.fromEntries(fields.map(id => [id, '']));
+  let photoData = '';
+  let photoImage = null;
+  let brandImage = new Image();
+  let brandReady = false;
 
-  function syncFooter() {
-    const name = document.querySelector('[data-key="name"]').innerText.trim();
-    document.getElementById('footerName').textContent = name || 'Nome Completo';
-    const contact = document.querySelector('[data-key="contact"]').innerText;
-    const match = contact.match(/(?:TEL\s*:\s*)([^\n]+)/i);
-    document.getElementById('footerPhone').textContent = match ? match[1].trim() : '(00) 00000-0000';
+  brandImage.onload = () => { brandReady = true; render(); };
+  brandImage.onerror = () => { brandReady = false; render(); };
+  brandImage.src = 'assets/image1.jpeg';
+
+  function value(id) {
+    return String(document.getElementById(id)?.value ?? values[id] ?? '').trim();
   }
 
   function collectData() {
     const data = {};
-    fields.forEach((element) => { data[element.dataset.key] = element.innerHTML; });
+    fields.forEach(id => { data[id] = value(id); });
     data.photo = photoData;
-    data.zoom = document.getElementById('zoom').value;
-    data.x = document.getElementById('posX').value;
-    data.y = document.getElementById('posY').value;
+    data.zoom = Number(document.getElementById('zoom').value || 100);
+    data.x = Number(document.getElementById('posX').value || 50);
+    data.y = Number(document.getElementById('posY').value || 50);
     return data;
   }
 
-  function safeHtml(value) {
-    return String(value || '').replace(/<(?!br\s*\/?\s*>)[^>]*>/gi, '').replace(/<br\s*\/?\s*>/gi, '<br>');
-  }
-
   function applyData(data) {
-    fields.forEach((element) => {
-      if (typeof data[element.dataset.key] === 'string') element.innerHTML = safeHtml(data[element.dataset.key]);
+    fields.forEach(id => {
+      const input = document.getElementById(id);
+      if (input && typeof data[id] === 'string') input.value = data[id];
     });
     if (typeof data.photo === 'string' && data.photo.startsWith('data:image/')) {
       photoData = data.photo;
-      photo.src = photoData;
-      frame.classList.add('has-photo');
+      photoImage = new Image();
+      photoImage.onload = render;
+      photoImage.src = photoData;
+      photoControls.hidden = false;
     }
-    ['zoom', 'x', 'y'].forEach((key) => {
-      const id = key === 'x' ? 'posX' : key === 'y' ? 'posY' : 'zoom';
-      if (data[key] !== undefined) document.getElementById(id).value = data[key];
-    });
-    updateCrop(); syncFooter();
+    document.getElementById('zoom').value = data.zoom ?? 100;
+    document.getElementById('posX').value = data.x ?? 50;
+    document.getElementById('posY').value = data.y ?? 50;
+    render();
   }
 
   function save() {
-    syncFooter();
     if (isOwnerView) return;
     try {
       localStorage.setItem(stateKey, JSON.stringify(collectData()));
       saveState.textContent = 'Rascunho salvo neste dispositivo';
       saveState.classList.remove('save-error');
     } catch (error) {
-      console.error('Falha ao salvar rascunho:', error);
-      saveState.textContent = 'Não foi possível salvar. Tente uma foto menor.';
+      saveState.textContent = 'Não foi possível salvar a foto neste dispositivo';
       saveState.classList.add('save-error');
     }
   }
 
-  function updateCrop() {
-    const zoom = Number(document.getElementById('zoom').value) / 100;
-    photo.style.transform = `scale(${zoom})`;
-    photo.style.objectPosition = `${document.getElementById('posX').value}% ${document.getElementById('posY').value}%`;
-  }
-
-  function fitPreview() {
-    if (!previewWrap || !resume) return;
-    const available = Math.max(240, previewWrap.clientWidth - 16);
-    previewScale = window.matchMedia('(max-width: 900px)').matches ? Math.min(1, available / 768) : 1;
-    resume.style.zoom = String(previewScale);
-    previewWrap.style.height = window.matchMedia('(max-width: 900px)').matches
-      ? `${Math.ceil(1086 * previewScale + 24)}px` : '';
-  }
-  window.addEventListener('resize', fitPreview, { passive: true });
-  window.addEventListener('orientationchange', () => setTimeout(fitPreview, 120), { passive: true });
-
   function restore() {
-    try { applyData(JSON.parse(localStorage.getItem(stateKey) || '{}')); }
-    catch (error) { console.warn('Não foi possível recuperar o rascunho:', error); }
+    try {
+      const saved = JSON.parse(localStorage.getItem(stateKey) || '{}');
+      applyData(saved);
+    } catch (error) {
+      console.warn('Rascunho não pôde ser recuperado:', error);
+    }
   }
 
-  frame.addEventListener('click', () => { if (!isOwnerView) photoInput.click(); });
+  function setFont(font, color = '#111') {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textBaseline = 'alphabetic';
+  }
 
-  function prepareImage(file) {
+  function fitLine(text, maxWidth, family, weight, startSize, minSize, color = '#111') {
+    let size = startSize;
+    do {
+      setFont(`${weight} ${size}px ${family}`, color);
+      if (ctx.measureText(text).width <= maxWidth || size <= minSize) break;
+      size -= 1;
+    } while (size >= minSize);
+    ctx.fillText(text, 0, 0);
+    return size;
+  }
+
+  function drawCentered(text, x, y, maxWidth, family, weight, size, minSize = size) {
+    if (!text) return;
+    let fontSize = size;
+    do {
+      setFont(`${weight} ${fontSize}px ${family}`);
+      if (ctx.measureText(text).width <= maxWidth || fontSize <= minSize) break;
+      fontSize -= 1;
+    } while (fontSize >= minSize);
+    ctx.textAlign = 'center';
+    ctx.fillText(text, x, y);
+    ctx.textAlign = 'left';
+  }
+
+  function wrapText(text, maxWidth, font) {
+    const lines = [];
+    const paragraphs = String(text || '').replace(/\r/g, '').split('\n');
+    ctx.font = font;
+    for (const paragraph of paragraphs) {
+      const words = paragraph.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) { lines.push(''); continue; }
+      let line = '';
+      for (const word of words) {
+        const candidate = line ? line + ' ' + word : word;
+        if (line && ctx.measureText(candidate).width > maxWidth) {
+          lines.push(line);
+          line = word;
+        } else line = candidate;
+      }
+      if (line) lines.push(line);
+    }
+    return lines;
+  }
+
+  function drawRightLines(lines, x, firstY, lineHeight, maxWidth, font, minSize = 17) {
+    let size = Number(font.match(/(\d+)px/)?.[1] || 22);
+    let all = [];
+    while (size >= minSize) {
+      all = [];
+      const f = font.replace(/\d+px/, size + 'px');
+      for (const line of lines) all.push(...wrapText(line, maxWidth, f));
+      if (all.length <= 3) break;
+      size--;
+    }
+    ctx.textAlign = 'right';
+    setFont(font.replace(/\d+px/, size + 'px'));
+    all.slice(0,3).forEach((line, i) => ctx.fillText(line, x, firstY + i * lineHeight));
+    ctx.textAlign = 'left';
+  }
+
+  function drawSectionHeading(text, y) {
+    setFont('bold 23px Georgia, "Times New Roman", serif');
+    ctx.fillText('•', 164, y);
+    ctx.fillText(text, 196, y);
+  }
+
+  function drawBulletBlock(text, y, maxHeight, maxLines, baseSize = 22) {
+    if (!text) return;
+    let size = baseSize;
+    let lines = [];
+    const maxWidth = 875;
+    while (size >= 15) {
+      const font = `${size}px Georgia, "Times New Roman", serif`;
+      lines = wrapText(text, maxWidth - 34, font);
+      if (lines.length <= maxLines && lines.length * (size + 7) <= maxHeight) break;
+      size--;
+    }
+    const lineHeight = Math.min(size + 8, maxHeight / Math.max(1, Math.min(lines.length, maxLines)));
+    setFont(`${size}px Georgia, "Times New Roman", serif`);
+    lines.slice(0, maxLines).forEach((line, index) => {
+      ctx.fillText('➢', 164, y + index * lineHeight);
+      ctx.fillText(line, 196, y + index * lineHeight);
+    });
+    return lines.length > maxLines;
+  }
+
+  function drawStaticAdditional() {
+    drawSectionHeading('INFORMAÇÕES ADICIONAIS', 995);
+    setFont('22px Georgia, "Times New Roman", serif');
+    ctx.fillText('•', 164, 1030);
+    ctx.fillText('Facilidade para trabalhar em equipe.', 196, 1030);
+    ctx.fillText('•', 164, 1062);
+    ctx.fillText('Responsável, pontual e dedicado(a).', 196, 1062);
+  }
+
+  function drawPhoto() {
+    const x = 84, y = 161, w = 118, h = 156;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.fillStyle = '#4e83bd';
+    ctx.fillRect(x, y, w, h);
+    if (photoImage && photoImage.complete && photoImage.naturalWidth) {
+      const zoom = Number(document.getElementById('zoom').value || 100) / 100;
+      const px = Number(document.getElementById('posX').value || 50) / 100;
+      const py = Number(document.getElementById('posY').value || 50) / 100;
+      const scale = Math.max(w / photoImage.naturalWidth, h / photoImage.naturalHeight) * zoom;
+      const dw = photoImage.naturalWidth * scale;
+      const dh = photoImage.naturalHeight * scale;
+      const dx = x + (w - dw) * px;
+      const dy = y + (h - dh) * py;
+      ctx.drawImage(photoImage, dx, dy, dw, dh);
+    } else {
+      setFont('18px Arial', '#fff');
+      ctx.textAlign = 'center';
+      ctx.fillText('FOTO', x + w / 2, y + h / 2 + 6);
+      ctx.textAlign = 'left';
+    }
+    ctx.restore();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#234b77';
+    ctx.strokeRect(80, 157, 126, 164);
+  }
+
+  function drawTemplate() {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, PAGE.width, PAGE.height);
+
+    // Geometria do cabeçalho reproduzida a partir dos modelos PDF e Word enviados.
+    ctx.fillStyle = '#050505';
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(380, 0); ctx.lineTo(0, 337); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#397db8';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(380, 0); ctx.lineTo(0, 337); ctx.stroke();
+
+    if (brandReady) {
+      const iw = brandImage.naturalWidth || 1;
+      const ih = brandImage.naturalHeight || 1;
+      const ratio = Math.min(143 / iw, 81 / ih);
+      const w = iw * ratio, h = ih * ratio;
+      ctx.drawImage(brandImage, (143 - w) / 2, (81 - h) / 2, w, h);
+    }
+    setFont('bold 16px Arial', '#347bb9');
+    ctx.fillText('CURRICULUM', 171, 42);
+
+    drawPhoto();
+
+    // Linha horizontal e posição do rodapé iguais ao modelo original.
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(131, 1337);
+    ctx.lineTo(1120, 1337);
+    ctx.stroke();
+  }
+
+  function drawResume() {
+    drawTemplate();
+
+    const name = value('name');
+    const city = value('city');
+    const address = value('address');
+    const neighborhood = value('neighborhood');
+    const cep = value('cep');
+    const civil = value('civilStatus');
+    const birth = value('birthDate');
+    const email = value('email');
+
+    drawCentered(name, 744, 111, 650, 'Arial', 'bold', 42, 24);
+
+    const addressLines = [
+      [city, address].filter(Boolean).join(', '),
+      neighborhood ? 'Bairro: ' + neighborhood : '',
+      cep ? 'CEP: ' + cep : ''
+    ].filter(Boolean);
+    drawRightLines(addressLines, 1120, 204, 29, 500, '24px Georgia, "Times New Roman", serif', 17);
+
+    const personal = [civil ? 'ESTADO CIVIL: ' + civil : '', birth ? 'DATA DE NASC: ' + birth : ''].filter(Boolean).join('   ');
+    drawCentered(personal, 650, 335, 820, 'Georgia, "Times New Roman", serif', 'normal', 23, 17);
+    drawCentered('(00) 00000-0000', 650, 368, 500, 'Georgia, "Times New Roman", serif', 'bold', 23, 18);
+    drawCentered(email, 650, 400, 700, 'Georgia, "Times New Roman", serif', 'normal', 22, 16);
+
+    drawSectionHeading('FORMAÇÃO', 495);
+    const educationOverflow = drawBulletBlock(value('education'), 530, 54, 2, 22);
+
+    drawSectionHeading('CURSOS', 580);
+    const coursesOverflow = drawBulletBlock(value('courses'), 615, 54, 2, 22);
+
+    drawSectionHeading('EXPERIÊNCIA PROFISSIONAL', 650);
+    const experienceOverflow = drawBulletBlock(value('experience'), 695, 275, 10, 22);
+
+    drawStaticAdditional();
+
+    // O rodapé conserva a linha e a posição do modelo original.
+    setFont('bold 42px Arial');
+    ctx.textAlign = 'center';
+    ctx.fillText(name, 596, 1395);
+    setFont('bold 25px Georgia, "Times New Roman", serif');
+    ctx.fillText('(00) 00000-0000', 596, 1442);
+    ctx.textAlign = 'left';
+
+    if (educationOverflow || coursesOverflow || experienceOverflow) {
+      pdfStatus.textContent = 'Atenção: reduza o texto de formação, cursos ou experiências para caber no espaço fixo do modelo.';
+    } else if (!isOwnerView) {
+      pdfStatus.textContent = '';
+    }
+  }
+
+  function render() {
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(PAGE.scale, 0, 0, PAGE.scale, 0, 0);
+    drawResume();
+  }
+
+  async function prepareImage(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Não foi possível ler a fotografia.'));
       reader.onload = () => {
         const image = new Image();
-        image.onerror = () => reject(new Error('O arquivo selecionado não é uma imagem válida.'));
+        image.onerror = () => reject(new Error('O arquivo escolhido não é uma imagem válida.'));
         image.onload = () => {
-          const maxSide = 1600;
+          const maxSide = 1800;
           const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(image.width * ratio));
-          canvas.height = Math.max(1, Math.round(image.height * ratio));
-          const context = canvas.getContext('2d');
-          if (!context) return reject(new Error('Não foi possível processar a fotografia.'));
-          context.imageSmoothingEnabled = true;
-          context.imageSmoothingQuality = 'high';
-          context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.84));
+          const temp = document.createElement('canvas');
+          temp.width = Math.max(1, Math.round(image.width * ratio));
+          temp.height = Math.max(1, Math.round(image.height * ratio));
+          const c = temp.getContext('2d');
+          c.imageSmoothingEnabled = true;
+          c.imageSmoothingQuality = 'high';
+          c.drawImage(image, 0, 0, temp.width, temp.height);
+          resolve(temp.toDataURL('image/jpeg', 0.88));
         };
         image.src = reader.result;
       };
@@ -117,113 +327,149 @@
     });
   }
 
-  photoInput.addEventListener('change', async (event) => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) { alert('Selecione um arquivo de imagem.'); photoInput.value = ''; return; }
-    try {
-      photoData = await prepareImage(file); photo.src = photoData;
-      if (photo.decode) await photo.decode();
-      frame.classList.add('has-photo'); updateCrop(); save();
-    } catch (error) { alert(error.message || 'Não foi possível carregar a fotografia.'); }
-  });
-
-  fields.forEach((element) => element.addEventListener('input', save));
-  ['zoom', 'posX', 'posY'].forEach((id) => document.getElementById(id).addEventListener('input', () => { updateCrop(); save(); }));
-  document.getElementById('removePhoto').addEventListener('click', () => {
-    if (isOwnerView) return;
-    photoData = ''; photo.removeAttribute('src'); frame.classList.remove('has-photo'); photoInput.value = ''; save();
-  });
-  document.getElementById('resetBtn').addEventListener('click', () => {
-    if (!isOwnerView && confirm('Apagar o rascunho salvo neste navegador?')) { localStorage.removeItem(stateKey); location.reload(); }
-  });
-
-  async function waitForImages(element) {
-    const images = [...element.querySelectorAll('img')];
-    await Promise.all(images.map(async (img) => {
-      if (!img.src) return;
-      if (img.decode) { try { await img.decode(); } catch (_) {} }
-      else if (!img.complete) await new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
-    }));
-  }
-
   async function makePdf() {
-    if (typeof window.html2pdf !== 'function') throw new Error('O gerador de PDF não carregou. Verifique a internet.');
-    syncFooter();
-    await document.fonts.ready;
-    await waitForImages(resume);
-    const name = (document.querySelector('[data-key="name"]').innerText.trim() || 'curriculo')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
-    const options = { margin: 0, filename: `${name}-curriculo.pdf`, image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false, width: 768, height: 1086, windowWidth: 768, scrollX: 0, scrollY: 0 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
-      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] } };
-    const previousZoom = resume.style.zoom;
-    const previousHeight = previewWrap.style.height;
-    resume.style.zoom = '1';
-    previewWrap.style.height = '';
-    try {
-      const blob = await window.html2pdf().set(options).from(resume).outputPdf('blob');
-      const url = URL.createObjectURL(blob); const link = document.createElement('a');
-      link.href = url; link.download = options.filename; document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 120000);
-    } finally {
-      resume.style.zoom = previousZoom || '';
-      previewWrap.style.height = previousHeight || '';
-    }
+    if (!window.jspdf?.jsPDF) throw new Error('O gerador de PDF não carregou. Verifique a conexão com a internet.');
+    if (brandImage.complete && brandImage.decode) { try { await brandImage.decode(); } catch (_) {} }
+    if (photoImage?.decode) { try { await photoImage.decode(); } catch (_) {} }
+    render();
+    const name = (value('name') || 'curriculo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
+    const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    const image = canvas.toDataURL('image/png');
+    pdf.addImage(image, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+    pdf.save(`${name}-curriculo.pdf`);
   }
 
   async function loadIncoming() {
-    const response = await fetch(`/.netlify/functions/resumes?id=${encodeURIComponent(incomingId)}`);
+    const response = await fetch(`/.netlify/functions/resumes?id=${encodeURIComponent(incomingId)}`, { cache: 'no-store' });
     const result = await response.json();
     if (!response.ok || !result.data) throw new Error(result.error || 'Este link não existe ou expirou.');
     applyData(result.data);
-    await waitForImages(resume);
+    document.body.classList.add('owner-view');
     document.getElementById('ownerBar').hidden = false;
-    document.querySelector('.instructions').hidden = true;
-    document.getElementById('saveState').textContent = 'Visualização do currículo recebido';
-    fields.forEach((element) => { element.contentEditable = 'false'; element.setAttribute('aria-readonly', 'true'); });
-    frame.style.cursor = 'default';
+    document.getElementById('editorPanel').hidden = true;
     document.getElementById('resetBtn').hidden = true;
     document.querySelector('.topbar').classList.add('owner-mode');
-    document.title = 'Currículo recebido — Prime Tech';
+    saveState.textContent = 'Visualização do currículo recebido';
   }
 
-  const sendButton = document.getElementById('sendResumeBtn');
-  if (sendButton) sendButton.addEventListener('click', async () => {
-    sendButton.disabled = true; sendButton.textContent = 'Preparando link...';
-    pdfStatus.textContent = 'Enviando os dados com segurança para criar o link do currículo...';
+  document.getElementById('choosePhoto').addEventListener('click', () => {
+    if (!isOwnerView) photoInput.click();
+  });
+
+  photoInput.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('Escolha um arquivo de imagem.');
+      photoInput.value = '';
+      return;
+    }
+    try {
+      photoData = await prepareImage(file);
+      photoImage = new Image();
+      photoImage.onload = () => { photoControls.hidden = false; render(); save(); };
+      photoImage.onerror = () => alert('Não foi possível abrir a fotografia.');
+      photoImage.src = photoData;
+    } catch (error) {
+      alert(error.message || 'Não foi possível carregar a fotografia.');
+    }
+  });
+
+  document.getElementById('removePhoto').addEventListener('click', () => {
+    if (isOwnerView) return;
+    photoData = '';
+    photoImage = null;
+    photoInput.value = '';
+    photoControls.hidden = true;
+    render();
+    save();
+  });
+
+  fields.forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      render();
+      save();
+    });
+  });
+  ['zoom','posX','posY'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      render();
+      save();
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (isOwnerView || !confirm('Limpar todos os dados preenchidos neste dispositivo?')) return;
+    fields.forEach(id => { document.getElementById(id).value = ''; });
+    photoData = '';
+    photoImage = null;
+    photoInput.value = '';
+    photoControls.hidden = true;
+    localStorage.removeItem(stateKey);
+    render();
+    saveState.textContent = 'Formulário limpo';
+  });
+
+  document.getElementById('sendResumeBtn').addEventListener('click', async () => {
+    const data = collectData();
+    if (!data.name) { alert('Preencha o nome completo antes de enviar.'); document.getElementById('name').focus(); return; }
+    if (!data.education || !data.courses || !data.experience) {
+      if (!confirm('Alguns campos de formação, cursos ou experiência estão vazios. Deseja continuar?')) return;
+    }
+    const overflow = pdfStatus.textContent.includes('Atenção:');
+    if (overflow) { alert('O texto está maior que o espaço reservado no modelo. Reduza as informações indicadas antes de enviar.'); return; }
+    const button = document.getElementById('sendResumeBtn');
+    button.disabled = true;
+    button.textContent = 'Preparando link...';
+    pdfStatus.textContent = 'Criando o link do currículo...';
     try {
       const response = await fetch('/.netlify/functions/resumes', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: collectData() })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data })
       });
       const result = await response.json();
       if (!response.ok || !result.id) throw new Error(result.error || 'Não foi possível criar o link.');
       const shareUrl = `${location.origin}${location.pathname}?curriculo=${encodeURIComponent(result.id)}`;
       const message = encodeURIComponent(`Olá, Prime Tech! Finalizei meu currículo. Segue o link para visualizar: ${shareUrl}`);
-      pdfStatus.textContent = 'Link criado! Abrindo a conversa oficial da Prime Tech no WhatsApp.';
+      pdfStatus.textContent = 'Link criado. Abrindo o WhatsApp da Prime Tech...';
       location.href = `https://wa.me/5563992764658?text=${message}`;
     } catch (error) {
-      console.error(error); pdfStatus.textContent = error.message || 'Erro ao enviar. Tente novamente.';
-      sendButton.disabled = false; sendButton.textContent = 'Enviar currículo para a Prime Tech';
+      pdfStatus.textContent = error.message || 'Erro ao enviar. Tente novamente.';
+      button.disabled = false;
+      button.textContent = 'Enviar currículo para a Prime Tech';
     }
   });
 
   document.getElementById('ownerPdfBtn').addEventListener('click', async () => {
-    const button = document.getElementById('ownerPdfBtn'); button.disabled = true; button.textContent = 'Gerando PDF...';
-    try { await makePdf(); } catch (error) { alert(error.message); }
-    finally { button.disabled = false; button.textContent = 'Baixar currículo em PDF'; }
+    const button = document.getElementById('ownerPdfBtn');
+    button.disabled = true;
+    button.textContent = 'Gerando PDF...';
+    try {
+      await makePdf();
+    } catch (error) {
+      alert(error.message || 'Não foi possível gerar o PDF.');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Baixar currículo em PDF';
+    }
   });
 
   async function start() {
-    fitPreview();
     if (isOwnerView) {
-      try { await loadIncoming(); }
-      catch (error) { document.querySelector('.instructions').hidden = false; document.querySelector('.instructions h1').textContent = 'Link indisponível';
-        document.querySelector('.instructions p:not(.eyebrow)').textContent = error.message; document.getElementById('sendResumeBtn').hidden = true; }
-    } else restore();
-    syncFooter();
-    fitPreview();
+      try {
+        await loadIncoming();
+      } catch (error) {
+        document.body.classList.add('owner-view');
+        document.getElementById('ownerBar').hidden = false;
+        document.getElementById('ownerBar').textContent = error.message;
+        document.getElementById('editorPanel').hidden = true;
+      }
+    } else {
+      restore();
+    }
+    render();
   }
+
   start();
 })();
