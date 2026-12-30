@@ -1,29 +1,32 @@
-# Prime Tech — Editor de Currículo com envio por link
+# Prime Tech — Currículo Online
 
-## Como funciona
-- O cliente preenche os campos e seleciona a foto dentro do próprio currículo.
-- Ao clicar em **Enviar currículo para a Prime Tech**, o navegador envia os dados e a foto para uma Netlify Function.
-- A função salva o currículo no Netlify Blobs e devolve um link exclusivo, aleatório e difícil de adivinhar.
-- O WhatsApp abre diretamente a conversa oficial da Prime Tech (55 63 99276-4658), com o link na mensagem. O cliente confirma o envio.
-- Ao abrir o link recebido, a loja vê o currículo preenchido e pode baixar o PDF.
+## Modelo e edição
+- A prévia e o PDF usam uma única composição em proporção A4, desenhada em canvas.
+- O conteúdo do modelo não é editável nem reorganizado pelo navegador.
+- O cliente altera somente: foto, nome completo, cidade/UF, endereço completo, bairro, CEP, estado civil, data de nascimento, e-mail, escolaridade, cursos e experiência profissional.
+- O telefone do modelo permanece como campo fixo genérico, pois não faz parte dos campos editáveis solicitados.
+- A fotografia é recortada dentro do quadro original, sem deslocar os demais elementos.
+- Textos extensos são limitados à área reservada no modelo; não aumentam a página nem empurram outras seções.
+
+## Envio para a loja
+1. O cliente preenche os campos e escolhe a fotografia.
+2. Ao clicar em **Enviar currículo para a Prime Tech**, os dados são enviados para a função Netlify.
+3. A função salva o currículo no Netlify Blobs e devolve um identificador aleatório.
+4. O WhatsApp abre a conversa oficial da Prime Tech (55 63 99276-4658) com o link pronto para enviar.
+5. A loja abre o link e baixa o PDF A4.
 
 ## Publicação no Netlify
-**Atenção: nesta versão não basta arrastar somente a pasta `site`.** A pasta `netlify` e o `package.json` precisam ser publicados junto com o projeto para as funções funcionarem.
-
-1. Extraia o ZIP completo.
-2. Publique a pasta raiz `PrimeTech_Editor_Curriculo_Atualizado` por meio de um repositório Git conectado ao Netlify, ou use um método de deploy que inclua a configuração, as funções e a instalação das dependências.
-3. O Netlify deve detectar `netlify.toml`, instalar `@netlify/blobs` e publicar `site` junto com a função `resumes`.
-4. Depois da publicação, abra o site e faça um teste real com dados fictícios e uma foto pequena. Envie o link para o WhatsApp da loja e abra-o em outro computador.
+- Base directory: `PrimeTech_Editor_Curriculo_Atualizado` (se o repositório contém a pasta do projeto na raiz).
+- Publish directory: `site`.
+- Functions directory: `netlify/functions`.
+- Build command: deixar vazio.
+- Manter `netlify.toml`, `package.json`, `site/` e `netlify/` juntos no deploy.
 
 ## Privacidade
-- O link é um identificador secreto aleatório; qualquer pessoa que tenha o link poderá visualizar o currículo.
-- Os dados e a fotografia ficam armazenados no Netlify Blobs. Não envie documentos sensíveis desnecessários.
-- O link expira em 7 dias. O registro é apagado quando alguém tenta abrir um link já expirado; registros expirados que nunca forem acessados podem continuar armazenados.
-- Para apagar os dados antes do prazo, será necessário acrescentar uma rotina administrativa de exclusão.
-- O armazenamento e as funções estão sujeitos aos limites e às condições do plano Netlify da conta.
+- Qualquer pessoa que tenha o link secreto poderá visualizar aquele currículo.
+- Os dados e a foto ficam armazenados no Netlify Blobs.
+- O link expira em 7 dias; o registro é apagado quando alguém tenta abrir um link já expirado. Registros expirados nunca acessados podem continuar armazenados.
+- O armazenamento e as funções estão sujeitos aos limites e às condições do plano Netlify.
 
-## Limitações
-- O WhatsApp não confirma o envio automaticamente; o cliente precisa tocar em Enviar.
-- A função aceita até aproximadamente 4 MB de corpo de requisição. A fotografia é redimensionada no navegador para ajudar a respeitar esse limite.
-- A geração de PDF usa html2pdf.js por CDN e requer conexão com a internet.
-- Antes de usar com clientes, valide o fluxo completo no site publicado.
+## Observação importante
+Antes de receber currículos reais, testar o formulário inicial vazio, enviar um currículo fictício com foto, abrir o link em outro aparelho e conferir o PDF. Não reutilizar currículos de demonstração com dados pessoais.
