@@ -541,6 +541,9 @@
     button.textContent = 'Gerando PDF...';
     try {
       await makePdf();
+      const deleteButton = document.getElementById('ownerDeleteBtn');
+      if (deleteButton) deleteButton.hidden = false;
+      pdfStatus.textContent = 'PDF gerado. Depois de conferir que ele foi baixado, finalize o atendimento para excluir os dados do servidor.';
     } catch (error) {
       alert(error.message || 'Não foi possível gerar o PDF.');
     } finally {
