@@ -5,8 +5,8 @@
   const canvas = document.getElementById('resumeCanvas');
   const ctx = canvas.getContext('2d', { alpha: false });
   const experienceFields = Array.from({ length: 4 }, (_, i) => [`exp${i + 1}Company`, `exp${i + 1}Role`, `exp${i + 1}Period`, `exp${i + 1}City`]).flat();
-  const fields = ['name','civilStatus','birthDate','phone','email','city','address','neighborhood','cep','education','courses', ...experienceFields];
-  const stateKey = 'primetech-curriculo-modelo-fixo-v2';
+  const fields = ['name','civilStatus','birthDate','phone','email','cnh','city','address','neighborhood','cep','education','courses', ...experienceFields];
+  const stateKey = 'primetech-curriculo-modelo-fixo-v3';
   const saveState = document.getElementById('saveState');
   const pdfStatus = document.getElementById('pdfStatus');
   const photoInput = document.getElementById('photoInput');
@@ -255,6 +255,7 @@
     const civil = value('civilStatus');
     const birth = value('birthDate');
     const email = value('email');
+    const cnh = value('cnh').toUpperCase().replace(/[^A-Z]/g, '');
     const phone = value('phone');
 
     drawCentered(name, 744, 111, 650, 'Arial', 'bold', 42, 24);
@@ -270,6 +271,7 @@
     drawCentered(personal, 650, 335, 820, 'Georgia, "Times New Roman", serif', 'normal', 23, 17);
     drawCentered(phone, 650, 368, 500, 'Georgia, "Times New Roman", serif', 'bold', 23, 18);
     drawCentered(email, 650, 400, 700, 'Georgia, "Times New Roman", serif', 'normal', 22, 16);
+    if (cnh) drawCentered('CNH: ' + cnh, 650, 432, 500, 'Georgia, "Times New Roman", serif', 'normal', 22, 16);
 
     drawSectionHeading('FORMAÇÃO', 495);
     const educationOverflow = drawBulletBlock(value('education'), 530, 54, 2, 22);
