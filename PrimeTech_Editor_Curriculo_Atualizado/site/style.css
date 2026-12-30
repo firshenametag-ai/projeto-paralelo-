@@ -72,3 +72,15 @@ body.owner-view .preview-heading span{display:none}
 .experience-card label{margin-bottom:10px}
 .experience-card .field-grid{gap:8px}
 @media(max-width:560px){.experience-card .field-grid{grid-template-columns:1fr}}
+
+/* Edição administrativa do currículo recebido */
+.owner-notice button[hidden]{display:none!important}
+body.owner-view.owner-editing .workspace{grid-template-columns:minmax(320px,430px) minmax(0,1fr);align-items:start}
+body.owner-view.owner-editing .editor-panel{display:block;order:1}
+body.owner-view.owner-editing .preview-panel{order:2;max-width:none}
+body.owner-view.owner-editing .editor-panel[hidden]{display:none!important}
+@media(max-width:980px){
+ body.owner-view.owner-editing .workspace{grid-template-columns:1fr}
+ body.owner-view.owner-editing .editor-panel{order:1}
+ body.owner-view.owner-editing .preview-panel{order:2}
+}
