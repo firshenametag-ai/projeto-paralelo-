@@ -11,7 +11,7 @@ function json(body, status = 200) {
 
 async function authorized(request, env) {
   const expected = String(env.PRIME_TECH_ADMIN_PASSWORD || "");
-  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!expected || !supplied) return false;
   const encoder = new TextEncoder();
   const [a, b] = await Promise.all([
@@ -51,7 +51,7 @@ export async function onRequest(context) {
       const body = await readBody(request);
       if (!body?.data || typeof body.data !== "object") return json({ error: "Dados do currículo ausentes." }, 400);
       const data = { ...body.data };
-      if (data.photo && (typeof data.photo !== "string" || !/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data.photo))) {
+      if (data.photo && (typeof data.photo !== "string" || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data.photo))) {
         return json({ error: "A fotografia deve ser JPG, PNG ou WebP." }, 400);
       }
       const id = crypto.randomUUID().replace(/-/g, "");
@@ -87,7 +87,7 @@ export async function onRequest(context) {
       const body = await readBody(request);
       if (!body?.data || typeof body.data !== "object") return json({ error: "Dados do currículo ausentes." }, 400);
       const data = { ...body.data };
-      if (data.photo && (typeof data.photo !== "string" || !/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data.photo))) {
+      if (data.photo && (typeof data.photo !== "string" || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data.photo))) {
         return json({ error: "A fotografia deve ser JPG, PNG ou WebP." }, 400);
       }
       const now = Date.now();
