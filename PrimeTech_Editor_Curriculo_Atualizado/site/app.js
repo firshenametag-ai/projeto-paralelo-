@@ -77,8 +77,8 @@
 
   function collectData() {
     const data = {};
-    fields.forEach(id => { data[id] = value(id); });
-    allExperienceIds().forEach(id => { data[id] = value(id); });
+    fields.forEach(id => { data[id] = document.getElementById(id)?.value ?? ''; });
+    allExperienceIds().forEach(id => { data[id] = document.getElementById(id)?.value ?? ''; });
     data.courses = value('courses');
     data.courseItems = Array.from(document.querySelectorAll('.course-input')).map(input => input.value.trim()).filter(Boolean);
     data.photo = photoData;
