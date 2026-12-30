@@ -14,6 +14,8 @@
   const params = new URLSearchParams(location.search);
   const incomingId = params.get('curriculo');
   const isOwnerView = Boolean(incomingId);
+  let adminPassword = '';
+  let adminEditing = false;
   const values = Object.fromEntries(fields.map(id => [id, '']));
   let photoData = '';
   let photoImage = null;
@@ -366,6 +368,12 @@
     document.getElementById('ownerBar').hidden = false;
     document.getElementById('editorPanel').hidden = true;
     document.getElementById('resetBtn').hidden = true;
+    document.getElementById('sendResumeBtn').hidden = true;
+    document.body.classList.remove('owner-editing');
+    adminEditing = false;
+    document.getElementById('ownerEditBtn').hidden = false;
+    document.getElementById('ownerSaveBtn').hidden = true;
+    document.getElementById('ownerCancelBtn').hidden = true;
     document.querySelector('.topbar').classList.add('owner-mode');
     saveState.textContent = 'Visualização do currículo recebido';
   }
@@ -457,6 +465,70 @@
       pdfStatus.textContent = error.message || 'Erro ao enviar. Tente novamente.';
       button.disabled = false;
       button.textContent = 'Enviar currículo para a Prime Tech';
+    }
+  });
+
+  document.getElementById('ownerEditBtn').addEventListener('click', async () => {
+    if (!incomingId) return;
+    const password = prompt('Digite a senha administrativa da Prime Tech:');
+    if (!password) return;
+    const button = document.getElementById('ownerEditBtn');
+    button.disabled = true;
+    try {
+      const response = await fetch('/.netlify/functions/resumes?action=auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.authorized) throw new Error(result.error || 'Senha administrativa incorreta.');
+      adminPassword = password;
+      adminEditing = true;
+      document.body.classList.add('owner-editing');
+      document.getElementById('editorPanel').hidden = false;
+      document.getElementById('ownerEditBtn').hidden = true;
+      document.getElementById('ownerSaveBtn').hidden = false;
+      document.getElementById('ownerCancelBtn').hidden = false;
+      saveState.textContent = 'Modo de edição administrativa';
+      pdfStatus.textContent = 'As alterações ainda não foram salvas.';
+      document.getElementById('name').focus();
+    } catch (error) {
+      alert(error.message || 'Não foi possível liberar a edição.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('ownerCancelBtn').addEventListener('click', async () => {
+    if (!confirm('Descartar as alterações feitas nesta edição?')) return;
+    await loadIncoming();
+    pdfStatus.textContent = 'Edição cancelada. Os dados salvos foram restaurados.';
+  });
+
+  document.getElementById('ownerSaveBtn').addEventListener('click', async () => {
+    if (!adminEditing || !adminPassword || !incomingId) return;
+    const button = document.getElementById('ownerSaveBtn');
+    button.disabled = true;
+    button.textContent = 'Salvando...';
+    try {
+      const response = await fetch(`/.netlify/functions/resumes?id=${encodeURIComponent(incomingId)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminPassword}`
+        },
+        body: JSON.stringify({ data: collectData() })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.saved) throw new Error(result.error || 'Não foi possível salvar as alterações.');
+      await loadIncoming();
+      saveState.textContent = 'Currículo corrigido e salvo pela Prime Tech';
+      pdfStatus.textContent = 'As correções foram salvas. Agora você pode baixar o PDF atualizado.';
+    } catch (error) {
+      alert(error.message || 'Falha ao salvar as alterações.');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Salvar alterações';
     }
   });
 
