@@ -6,3 +6,5 @@ compatibility_date = "2026-12-30"
 binding = "DB"
 database_name = "primetech-curriculos"
 database_id = "d679c8bc-1665-47d5-a408-dd43fde4c1d5"
+
+# Comentario de configuracao para acionar nova implantacao no Cloudflare Pages.
