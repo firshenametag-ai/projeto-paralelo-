@@ -19,7 +19,7 @@
     const name = document.querySelector('[data-key="name"]').innerText.trim();
     document.getElementById('footerName').textContent = name || 'Nome Completo';
     const contact = document.querySelector('[data-key="contact"]').innerText;
-    const match = contact.match(/(?:TEL\\s*:\\s*)([^\\n]+)/i);
+    const match = contact.match(/(?:TEL\s*:\s*)([^\n]+)/i);
     document.getElementById('footerPhone').textContent = match ? match[1].trim() : '(00) 00000-0000';
   }
 
@@ -34,7 +34,7 @@
   }
 
   function safeHtml(value) {
-    return String(value || '').replace(/<(?!br\\s*\\/?\\s*>)[^>]*>/gi, '').replace(/<br\\s*\\/?\\s*>/gi, '<br>');
+    return String(value || '').replace(/<(?!br\s*\/?\s*>)[^>]*>/gi, '').replace(/<br\s*\/?\s*>/gi, '<br>');
   }
 
   function applyData(data) {
@@ -153,7 +153,7 @@
     await document.fonts.ready;
     await waitForImages(resume);
     const name = (document.querySelector('[data-key="name"]').innerText.trim() || 'curriculo')
-      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
     const options = { margin: 0, filename: `${name}-curriculo.pdf`, image: { type: 'jpeg', quality: 0.98 },
       html2canvas: { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false, width: 768, height: 1086, windowWidth: 768, scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
