@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151d">
+  <meta name="description" content="Editor de currículo online da Prime Tech Informática.">
+  <title>Prime Tech — Editor de Currículo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="assets/image1.jpeg" alt="Prime Tech Informática">
+    <span>CURRÍCULO ONLINE</span>
+  </div>
+  <div class="top-actions">
+    <span id="saveState" aria-live="polite">Rascunho salvo neste dispositivo</span>
+    <button id="resetBtn" class="secondary" type="button">Limpar rascunho</button>
+  </div>
+</header>
+
+<div id="ownerBar" class="notice" hidden style="margin:16px auto;max-width:1100px"><strong>Currículo recebido pela Prime Tech.</strong> Confira os dados e use o botão para salvar em PDF. <button id="ownerPdfBtn" type="button">Baixar currículo em PDF</button></div>
+
+<main class="layout">
+  <section class="instructions">
+    <p class="eyebrow">PRIME TECH INFORMÁTICA</p>
+    <h1>Preencha seu currículo</h1>
+    <p>Toque nos textos destacados para editar. Para colocar sua fotografia, clique diretamente no quadrado da foto no currículo.</p>
+
+    <div class="notice">
+      <strong>Privacidade:</strong> ao enviar, os dados e a foto serão armazenados temporariamente para a Prime Tech abrir o currículo pelo link. Compartilhe o link apenas com a loja.
+    </div>
+
+    <div class="photo-tools">
+      <h2>Ajustar fotografia</h2>
+      <p class="small-help">Depois de escolher a foto no quadrado, ajuste o enquadramento:</p>
+      <label>Zoom <input id="zoom" type="range" min="100" max="220" value="100"></label>
+      <label>Horizontal <input id="posX" type="range" min="0" max="100" value="50"></label>
+      <label>Vertical <input id="posY" type="range" min="0" max="100" value="50"></label>
+      <button id="removePhoto" class="secondary" type="button">Remover foto</button>
+    </div>
+
+    <div class="actions">
+      <button id="sendResumeBtn" type="button">Enviar currículo para a Prime Tech</button>
+      <p class="send-help">Ao clicar, será criado um link do seu currículo preenchido e a conversa da Prime Tech será aberta no WhatsApp.</p>
+      <p id="pdfStatus" class="send-help" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="preview-wrap" aria-label="Prévia do currículo">
+    <article class="resume" id="resume">
+      <div class="black-corner" aria-hidden="true"></div>
+      <div class="brand-lock">
+        <img src="assets/image1.jpeg" alt="Prime Tech">
+        <span>CURRICULUM</span>
+      </div>
+
+      <button class="photo-frame" id="photoPicker" type="button" aria-label="Escolher fotografia para o currículo">
+        <img id="photoPreview" alt="Fotografia do candidato">
+        <span id="photoHint">CLIQUE PARA<br>ADICIONAR FOTO</span>
+      </button>
+      <input id="photoInput" class="visually-hidden" type="file" accept="image/*">
+
+      <div class="name" contenteditable="true" data-key="name" role="textbox" aria-label="Nome completo">Nome Completo</div>
+      <div class="address editable" contenteditable="true" data-key="address" role="textbox" aria-label="Endereço">SEU MUNICÍPIO-UF, Rua e número,<br>Bairro: Seu bairro<br>CEP: 00000-000</div>
+      <div class="contact editable" contenteditable="true" data-key="contact" role="textbox" aria-label="Dados de contato">ESTADO CIVIL: SOLTEIRO(A) &nbsp; DATA DE NASC: DD/MM/AAAA<br>TEL: (00) 00000-0000<br>EMAIL: seuemail@exemplo.com</div>
+
+      <div class="sections">
+        <section>
+          <h3>• &nbsp; FORMAÇÃO</h3>
+          <div class="editable bullet" contenteditable="true" data-key="education" role="textbox" aria-label="Formação">➢ Escolaridade – instituição – cidade/UF</div>
+        </section>
+        <section>
+          <h3>• &nbsp; CURSOS</h3>
+          <div class="editable bullet" contenteditable="true" data-key="courses" role="textbox" aria-label="Cursos">➢ Nome do curso – instituição</div>
+        </section>
+        <section>
+          <h3>• &nbsp; EXPERIÊNCIA PROFISSIONAL</h3>
+          <div class="editable bullet multi" contenteditable="true" data-key="experience" role="textbox" aria-label="Experiência profissional">➢ Empresa: Nome da empresa.<br>➢ Cargo: Sua função.<br>➢ Período: Duração.<br>➢ Cidade: Cidade/UF</div>
+        </section>
+        <section>
+          <h3>• &nbsp; INFORMAÇÕES ADICIONAIS</h3>
+          <div class="editable bullet multi" contenteditable="true" data-key="extras" role="textbox" aria-label="Informações adicionais">• Facilidade para trabalhar em equipe.<br>• Responsável, pontual e dedicado(a).</div>
+        </section>
+      </div>
+
+      <footer class="resume-footer">
+        <div class="line"></div>
+        <strong id="footerName">Nome Completo</strong>
+        <span id="footerPhone">(00) 00000-0000</span>
+      </footer>
+    </article>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" referrerpolicy="no-referrer"></script>
+<script src="app.js"></script>
+</body>
+</html>
