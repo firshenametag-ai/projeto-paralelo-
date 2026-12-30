@@ -46,7 +46,7 @@ export default async (request, context) => {
 
     if (request.method === "PUT") {
       if (!configuredPassword) return context.json({ error: "A senha administrativa ainda não foi configurada no Netlify." }, { status: 503 });
-      const supplied = String(request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const supplied = String(request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const expectedBuffer = Buffer.from(configuredPassword);
       const suppliedBuffer = Buffer.from(supplied);
       const valid = expectedBuffer.length === suppliedBuffer.length && timingSafeEqual(expectedBuffer, suppliedBuffer);
