@@ -44,7 +44,9 @@ async function authorized(request, env) {
 }
 
 async function removeRecord(env, id, photoKey) {
+  const row = await env.DB.prepare("SELECT original_photo_key FROM resumes WHERE id = ?").bind(id).first();
   if (photoKey) await env.PHOTOS.delete(photoKey);
+  if (row?.original_photo_key) await env.PHOTOS.delete(row.original_photo_key);
   await env.DB.prepare("DELETE FROM resumes WHERE id = ?").bind(id).run();
 }
 
@@ -80,7 +82,7 @@ export async function onRequest(context) {
     const id = url.searchParams.get("id") || "";
     if (!ID_RE.test(id)) return json({ error: "Link inválido." }, 400);
     const row = await env.DB.prepare(
-      "SELECT id, payload, photo_key, expires_at, revision FROM resumes WHERE id = ?"
+      "SELECT id, payload, photo_key, original_payload, original_photo_key, expires_at, revision FROM resumes WHERE id = ?"
     ).bind(id).first();
     if (!row) return json({ error: "Currículo não encontrado ou já excluído." }, 404);
 
@@ -115,6 +117,16 @@ export async function onRequest(context) {
       const photo = decodePhoto(data.photo || "");
       delete data.photo;
       let photoKey = row.photo_key;
+      let originalPhotoKey = row.original_photo_key;
+      if (row.original_payload == null && row.photo_key && !originalPhotoKey) {
+        const originalPhoto = await env.PHOTOS.get(row.photo_key);
+        if (originalPhoto) {
+          originalPhotoKey = `resume-photos-original/${id}`;
+          await env.PHOTOS.put(originalPhotoKey, originalPhoto.body, {
+            httpMetadata: { contentType: originalPhoto.httpMetadata?.contentType || "image/jpeg" }
+          });
+        }
+      }
       if (photo) {
         photoKey = photoKey || `resume-photos/${id}`;
         await env.PHOTOS.put(photoKey, photo.bytes, { httpMetadata: { contentType: photo.contentType } });
@@ -124,8 +136,8 @@ export async function onRequest(context) {
       }
       const now = Date.now();
       await env.DB.prepare(
-        "UPDATE resumes SET payload = ?, photo_key = ?, updated_at = ?, revision = revision + 1 WHERE id = ?"
-      ).bind(JSON.stringify(data), photoKey, now, id).run();
+        "UPDATE resumes SET original_payload = COALESCE(original_payload, payload), original_photo_key = COALESCE(original_photo_key, ?), payload = ?, photo_key = ?, updated_at = ?, revision = revision + 1 WHERE id = ?"
+      ).bind(originalPhotoKey, JSON.stringify(data), photoKey, now, id).run();
       return json({ saved: true, revision: row.revision + 1, updatedAt: now });
     }
 
