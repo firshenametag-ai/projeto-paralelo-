@@ -21,13 +21,13 @@ button:focus-visible{outline:3px solid #f0b429;outline-offset:3px}
 .secondary{background:#e9eef3;color:#263648}
 .actions{display:grid;gap:9px;margin-top:18px}
 .preview-wrap{min-width:0;overflow:auto;padding:4px 0 30px}
-.resume{position:relative;background:#fff;width:768px;height:1086px;margin:0 auto;overflow:hidden;box-shadow:0 8px 30px #15223525;font-family:Georgia,'Times New Roman',serif;color:#111;padding:0 60px}
+.resume{position:relative;background:#fff;width:768px;height:1086px;margin:0 auto;overflow:hidden;box-shadow:0 8px 30px #15223525;font-family:Georgia,'Times New Roman',serif;color:#111;padding:0 60px;transform:none;transform-origin:top left}
 .black-corner{position:absolute;left:0;top:0;width:310px;height:280px;background:#050505;clip-path:polygon(0 0,100% 0,0 100%);z-index:0}
 .black-corner:after{content:"";position:absolute;right:-1px;top:0;width:4px;height:300px;background:#397db8;transform:rotate(45deg);transform-origin:top}
 .brand-lock{position:absolute;top:0;left:0;width:310px;height:52px;z-index:2;display:flex;align-items:center;gap:10px;color:#dbeeff;font:700 10px Arial}
 .brand-lock img{width:105px;height:52px;object-fit:cover}
 .photo-frame{position:absolute;z-index:3;top:132px;left:60px;width:96px;height:132px;padding:0;background:#4e83bd;border:3px solid #234b77;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font:700 11px Arial;text-align:center;line-height:1.4;cursor:pointer}
-.photo-frame img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:none;pointer-events:none}
+.photo-frame img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:50% 50%;transform:scale(1);transform-origin:center center;display:none;pointer-events:none}
 .photo-frame.has-photo img{display:block}
 .photo-frame.has-photo span{display:none}
 .name{position:absolute;top:55px;left:185px;right:48px;text-align:center;font:bold 30px Arial;min-height:38px}
@@ -47,5 +47,14 @@ button:focus-visible{outline:3px solid #f0b429;outline-offset:3px}
 .resume-footer span{font-weight:bold;font-size:18px}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .send-help{font-size:11px!important;color:#697586!important;margin:0;line-height:1.4}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.instructions{position:static}.preview-wrap{padding:0;overflow-x:auto}.resume{margin-left:0}.topbar{align-items:flex-start;flex-direction:column}.top-actions{flex-wrap:wrap}}
-@media print{@page{size:A4;margin:0}body{background:#fff}.topbar,.instructions{display:none!important}.layout{display:block;margin:0;padding:0}.preview-wrap{overflow:visible;padding:0}.resume{width:210mm;height:297mm;box-shadow:none;margin:0;transform:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}.editable:hover,[contenteditable=true]:hover{background:transparent;box-shadow:none}.photo-frame{cursor:default}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.instructions{position:static}.preview-wrap{padding:0 0 18px;overflow:hidden;width:100%}.resume{margin:0 auto}.topbar{align-items:flex-start;flex-direction:column}.top-actions{flex-wrap:wrap}}
+@media print{
+ @page{size:A4 portrait;margin:0}
+ html,body{width:210mm!important;height:297mm!important;margin:0!important;padding:0!important;background:#fff!important}
+ .topbar,.instructions,#ownerBar{display:none!important}
+ .layout{display:block!important;width:210mm!important;height:297mm!important;margin:0!important;padding:0!important}
+ .preview-wrap{display:block!important;width:210mm!important;height:297mm!important;overflow:visible!important;padding:0!important;margin:0!important}
+ .resume{width:210mm!important;height:297mm!important;min-width:210mm!important;max-width:210mm!important;margin:0!important;zoom:1!important;box-shadow:none!important;overflow:hidden!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .editable:hover,[contenteditable=true]:hover{background:transparent;box-shadow:none}
+ .photo-frame{cursor:default}
+}
