@@ -75,6 +75,7 @@ export async function onRequest(context) {
     }
 
     if (request.method === "GET") {
+      if (!await authorized(request, env)) return json({ error: "Acesso administrativo não autorizado." }, 401);
       return json({ data: JSON.parse(row.payload), expiresAt: row.expires_at });
     }
 
