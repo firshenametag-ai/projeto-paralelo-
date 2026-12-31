@@ -422,7 +422,22 @@
   }
 
   async function loadIncoming() {
-    const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, { cache: 'no-store' });
+    if (!adminPassword) {
+      const password = prompt('Este currículo é protegido. Digite a senha administrativa da Prime Tech:');
+      if (!password) throw new Error('Acesso protegido. Digite a senha administrativa para visualizar o currículo.');
+      const authResponse = await fetch('/api/resumes?action=auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const authResult = await authResponse.json();
+      if (!authResponse.ok || !authResult.authorized) throw new Error(authResult.error || 'Senha administrativa incorreta.');
+      adminPassword = password;
+    }
+    const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, {
+      cache: 'no-store',
+      headers: { 'Authorization': `Bearer ${adminPassword}` }
+    });
     const result = await response.json();
     if (!response.ok || !result.data) throw new Error(result.error || 'Este link não existe ou expirou.');
     applyData(result.data);
@@ -562,7 +577,7 @@
 
   document.getElementById('ownerEditBtn').addEventListener('click', async () => {
     if (!incomingId) return;
-    const password = prompt('Digite a senha administrativa da Prime Tech:');
+    const password = adminPassword || prompt('Digite a senha administrativa da Prime Tech:');
     if (!password) return;
     const button = document.getElementById('ownerEditBtn');
     button.disabled = true;
