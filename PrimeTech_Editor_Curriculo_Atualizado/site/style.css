@@ -84,3 +84,13 @@ body.owner-view.owner-editing .editor-panel[hidden]{display:none!important}
  body.owner-view.owner-editing .editor-panel{order:1}
  body.owner-view.owner-editing .preview-panel{order:2}
 }
+
+
+/* Campos adicionais e listas dinâmicas */
+.form-section select{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid #cbd3dc;border-radius:7px;background:#fff;color:#17202b;font:14px Arial,sans-serif;min-height:40px}
+.repeat-list{display:grid;gap:8px}
+.repeat-list label{margin:0}
+.add-item-btn{width:100%;margin:4px 0 12px;background:#e9eef3;color:#263648;border:1px dashed #9aa9b8}
+.city-uf-grid{grid-template-columns:minmax(0,1fr) 86px}
+.experience-card{position:relative}
+@media(max-width:560px){.city-uf-grid{grid-template-columns:minmax(0,1fr) 86px}}

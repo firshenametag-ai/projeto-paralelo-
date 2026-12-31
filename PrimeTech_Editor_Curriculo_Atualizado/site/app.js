@@ -5,7 +5,7 @@
   const canvas = document.getElementById('resumeCanvas');
   const ctx = canvas.getContext('2d', { alpha: false });
   const experienceFields = Array.from({ length: 4 }, (_, i) => [`exp${i + 1}Company`, `exp${i + 1}Role`, `exp${i + 1}Period`, `exp${i + 1}City`]).flat();
-  const fields = ['name','civilStatus','birthDate','phone','email','cnh','city','address','neighborhood','cep','education','courses', ...experienceFields];
+  const fields = ['name','civilStatus','civilStatusOther','birthDate','phone','email','cnh','city','uf','address','addressNumber','complement','neighborhood','cep','educationLevel','education', ...experienceFields];
   const stateKey = 'primetech-curriculo-modelo-fixo-v3';
   const saveState = document.getElementById('saveState');
   const pdfStatus = document.getElementById('pdfStatus');
@@ -27,12 +27,60 @@
   brandImage.src = 'assets/image1.jpeg';
 
   function value(id) {
+    if (id === 'civilStatus') return String(document.getElementById('civilStatusOther')?.value || document.getElementById('civilStatus')?.value || '').trim();
+    if (id === 'education') return [document.getElementById('educationLevel')?.value, document.getElementById('education')?.value].filter(Boolean).join(' — ').trim();
+    if (id === 'courses') return Array.from(document.querySelectorAll('.course-input')).map(input => input.value.trim()).filter(Boolean).join('\n');
+    if (id === 'city') return [document.getElementById('city')?.value, document.getElementById('uf')?.value].filter(Boolean).join(' / ').trim();
+    if (id === 'address') return [document.getElementById('address')?.value, document.getElementById('addressNumber')?.value ? 'Nº ' + document.getElementById('addressNumber').value : '', document.getElementById('complement')?.value].filter(Boolean).join(', ').trim();
     return String(document.getElementById(id)?.value ?? values[id] ?? '').trim();
+  }
+
+  function allExperienceIds() {
+    return Array.from(document.querySelectorAll('[data-experience-card] input')).map(input => input.id);
+  }
+
+  function addCourse(initialValue = '') {
+    const list = document.getElementById('coursesList');
+    const index = list.querySelectorAll('.course-input').length + 1;
+    const label = document.createElement('label');
+    label.textContent = 'Curso ' + index;
+    const input = document.createElement('input');
+    input.className = 'course-input';
+    input.maxLength = 100;
+    input.placeholder = 'Nome do curso';
+    input.value = initialValue;
+    label.appendChild(input);
+    list.appendChild(label);
+  }
+
+  function addExperience(index, data = {}) {
+    const list = document.getElementById('experienceList');
+    const template = list.querySelector('[data-experience-card]');
+    const card = template.cloneNode(true);
+    card.querySelector('strong').textContent = 'Experiência ' + index;
+    card.querySelectorAll('[id]').forEach(input => {
+      const match = input.id.match(/^exp\d+(Company|Role|Period|City)$/);
+      if (match) {
+        input.id = 'exp' + index + match[1];
+        input.value = data[input.id] || '';
+      }
+    });
+    list.appendChild(card);
+  }
+
+  function ensureExperienceCount(count) {
+    const list = document.getElementById('experienceList');
+    while (list.querySelectorAll('[data-experience-card]').length < count) {
+      addExperience(list.querySelectorAll('[data-experience-card]').length + 1);
+    }
   }
 
   function collectData() {
     const data = {};
-    fields.forEach(id => { data[id] = value(id); });
+    fields.forEach(id => { data[id] = document.getElementById(id)?.value ?? ''; });
+    allExperienceIds().forEach(id => { data[id] = document.getElementById(id)?.value ?? ''; });
+    data.courses = value('courses');
+    data.courseItems = Array.from(document.querySelectorAll('.course-input')).map(input => input.value.trim()).filter(Boolean);
     data.photo = photoData;
     data.zoom = Number(document.getElementById('zoom').value || 100);
     data.x = Number(document.getElementById('posX').value || 50);
@@ -43,10 +91,20 @@
   function applyData(data) {
     // Compatibilidade com links antigos que ainda guardam a experiência em um único texto.
     if (typeof data.experience === 'string' && !data.exp1Company) data.exp1Company = data.experience;
+    const experienceNumbers = Object.keys(data).map(key => key.match(/^exp(\d+)(Company|Role|Period|City)$/)?.[1]).filter(Boolean).map(Number);
+    ensureExperienceCount(Math.max(4, ...experienceNumbers, 4));
     fields.forEach(id => {
       const input = document.getElementById(id);
       if (input && typeof data[id] === 'string') input.value = data[id];
     });
+    allExperienceIds().forEach(id => {
+      const input = document.getElementById(id);
+      if (input && typeof data[id] === 'string') input.value = data[id];
+    });
+    const coursesList = document.getElementById('coursesList');
+    coursesList.innerHTML = '';
+    const savedCourses = Array.isArray(data.courseItems) ? data.courseItems : String(data.courses || '').split(/\r?\n/).filter(Boolean);
+    (savedCourses.length ? savedCourses : ['']).forEach(course => addCourse(course));
     photoData = '';
     photoImage = null;
     photoControls.hidden = true;
@@ -286,7 +344,8 @@
 
     drawSectionHeading('EXPERIÊNCIA PROFISSIONAL', 650);
     const experienceLines = [];
-    for (let i = 1; i <= 4; i++) {
+    const experienceCount = document.querySelectorAll('[data-experience-card]').length;
+    for (let i = 1; i <= experienceCount; i++) {
       const company = value(`exp${i}Company`);
       const role = value(`exp${i}Role`);
       const period = value(`exp${i}Period`);
@@ -363,7 +422,7 @@
   }
 
   async function loadIncoming() {
-    const response = await fetch(`/.netlify/functions/resumes?id=${encodeURIComponent(incomingId)}`, { cache: 'no-store' });
+    const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, { cache: 'no-store' });
     const result = await response.json();
     if (!response.ok || !result.data) throw new Error(result.error || 'Este link não existe ou expirou.');
     applyData(result.data);
@@ -414,11 +473,38 @@
     save();
   });
 
-  fields.forEach(id => {
-    document.getElementById(id).addEventListener('input', () => {
-      render();
-      save();
-    });
+  document.getElementById('editorPanel').addEventListener('input', () => {
+    render();
+    save();
+  });
+  document.getElementById('editorPanel').addEventListener('change', () => {
+    render();
+    save();
+  });
+
+  document.getElementById('addCourseBtn').addEventListener('click', () => addCourse());
+  document.getElementById('addExperienceBtn').addEventListener('click', () => {
+    addExperience(document.querySelectorAll('[data-experience-card]').length + 1);
+    render();
+    save();
+  });
+
+  document.getElementById('birthDate').addEventListener('input', event => {
+    const digits = event.target.value.replace(/\D/g, '').slice(0, 8);
+    event.target.value = digits.replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+    render(); save();
+  });
+  document.getElementById('phone').addEventListener('input', event => {
+    const digits = event.target.value.replace(/\D/g, '').slice(0, 11);
+    let formatted = digits;
+    if (digits.length > 0) formatted = '(' + digits.slice(0, 2) + (digits.length >= 2 ? ') ' : '');
+    if (digits.length > 2) formatted += digits.slice(2, 7);
+    if (digits.length > 7) formatted += '-' + digits.slice(7, 11);
+    event.target.value = formatted;
+    render(); save();
+  });
+  document.getElementById('uf').addEventListener('input', event => {
+    event.target.value = event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
   });
   ['zoom','posX','posY'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => {
@@ -429,7 +515,10 @@
 
   document.getElementById('resetBtn').addEventListener('click', () => {
     if (isOwnerView || !confirm('Limpar todos os dados preenchidos neste dispositivo?')) return;
-    fields.forEach(id => { document.getElementById(id).value = ''; });
+    fields.forEach(id => { const input = document.getElementById(id); if (input) input.value = ''; });
+    allExperienceIds().forEach(id => { const input = document.getElementById(id); if (input) input.value = ''; });
+    document.getElementById('coursesList').innerHTML = '';
+    addCourse();
     photoData = '';
     photoImage = null;
     photoInput.value = '';
@@ -442,7 +531,7 @@
   document.getElementById('sendResumeBtn').addEventListener('click', async () => {
     const data = collectData();
     if (!data.name) { alert('Preencha o nome completo antes de enviar.'); document.getElementById('name').focus(); return; }
-    const hasExperience = experienceFields.some(id => String(data[id] || '').trim());
+    const hasExperience = allExperienceIds().some(id => String(data[id] || '').trim());
     if (!data.education || !data.courses || !hasExperience) {
       if (!confirm('Alguns campos de formação, cursos ou experiência estão vazios. Deseja continuar?')) return;
     }
@@ -453,7 +542,7 @@
     button.textContent = 'Preparando link...';
     pdfStatus.textContent = 'Criando o link do currículo...';
     try {
-      const response = await fetch('/.netlify/functions/resumes', {
+      const response = await fetch('/api/resumes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data })
@@ -478,7 +567,7 @@
     const button = document.getElementById('ownerEditBtn');
     button.disabled = true;
     try {
-      const response = await fetch('/.netlify/functions/resumes?action=auth', {
+      const response = await fetch('/api/resumes?action=auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })
@@ -514,7 +603,7 @@
     button.disabled = true;
     button.textContent = 'Salvando...';
     try {
-      const response = await fetch(`/.netlify/functions/resumes?id=${encodeURIComponent(incomingId)}`, {
+      const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -541,11 +630,45 @@
     button.textContent = 'Gerando PDF...';
     try {
       await makePdf();
+      const deleteButton = document.getElementById('ownerDeleteBtn');
+      if (deleteButton) deleteButton.hidden = false;
+      pdfStatus.textContent = 'PDF gerado. Depois de conferir que ele foi baixado, finalize o atendimento para excluir os dados do servidor.';
     } catch (error) {
       alert(error.message || 'Não foi possível gerar o PDF.');
     } finally {
       button.disabled = false;
       button.textContent = 'Baixar currículo em PDF';
+    }
+  });
+
+  document.getElementById('ownerDeleteBtn')?.addEventListener('click', async () => {
+    if (!incomingId) return;
+    if (!confirm('O PDF já foi baixado e conferido? Esta ação apagará definitivamente o currículo e a fotografia do servidor.')) return;
+    const password = prompt('Digite a senha administrativa da Prime Tech para excluir este currículo:');
+    if (!password) return;
+    const button = document.getElementById('ownerDeleteBtn');
+    button.disabled = true;
+    try {
+      const authResponse = await fetch('/api/resumes?action=auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const authResult = await authResponse.json();
+      if (!authResponse.ok || !authResult.authorized) throw new Error(authResult.error || 'Senha administrativa incorreta.');
+      const response = await fetch(`/api/resumes?id=${encodeURIComponent(incomingId)}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${password}` }
+      });
+      const result = await response.json();
+      if (!response.ok || !result.deleted) throw new Error(result.error || 'Não foi possível excluir o currículo.');
+      document.getElementById('ownerBar').innerHTML = '<strong>Atendimento finalizado.</strong><span>O currículo e a fotografia foram excluídos do servidor. O PDF baixado permanece no seu dispositivo.</span>';
+      document.getElementById('editorPanel').hidden = true;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      history.replaceState({}, '', location.pathname);
+    } catch (error) {
+      alert(error.message || 'Falha ao excluir o currículo.');
+      button.disabled = false;
     }
   });
 

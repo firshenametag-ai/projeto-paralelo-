@@ -27,6 +27,7 @@
   <button id="ownerSaveBtn" type="button" hidden>Salvar alterações</button>
   <button id="ownerCancelBtn" class="secondary" type="button" hidden>Cancelar edição</button>
   <button id="ownerPdfBtn" type="button">Baixar currículo em PDF</button>
+  <button id="ownerDeleteBtn" class="secondary" type="button" hidden>Finalizar atendimento e excluir currículo</button>
 </div>
 
 <main class="workspace">
@@ -36,82 +37,6 @@
       <h1>Preencha seu currículo</h1>
       <p>Edite somente os campos abaixo. O modelo, a posição dos textos e o espaço da foto permanecem fixos.</p>
     </div>
-
-    <section class="form-section">
-      <h2>Dados pessoais</h2>
-      <label>Nome completo<input id="name" autocomplete="name" maxlength="70" placeholder="Digite seu nome completo"></label>
-      <div class="field-grid">
-        <label>Estado civil<input id="civilStatus" maxlength="25" placeholder="Ex.: Solteiro(a)"></label>
-        <label>Data de nascimento<input id="birthDate" maxlength="10" placeholder="DD/MM/AAAA"></label>
-      </div>
-      <label>Telefone / WhatsApp<input id="phone" type="tel" maxlength="25" autocomplete="tel" placeholder="(00) 00000-0000"></label>
-      <label>E-mail<input id="email" type="email" maxlength="90" autocomplete="email" placeholder="seuemail@exemplo.com"></label>
-      <label>CNH (opcional)<input id="cnh" type="text" maxlength="8" autocomplete="off" placeholder="Ex.: A, B ou AB"></label>
-    </section>
-
-    <section class="form-section">
-      <h2>Endereço</h2>
-      <label>Cidade / UF<input id="city" maxlength="55" placeholder="Ex.: Ananás - TO"></label>
-      <label>Endereço completo<input id="address" maxlength="90" placeholder="Rua, avenida, número e complemento"></label>
-      <div class="field-grid">
-        <label>Bairro<input id="neighborhood" maxlength="45" placeholder="Seu bairro"></label>
-        <label>CEP<input id="cep" maxlength="9" placeholder="00000-000"></label>
-      </div>
-    </section>
-
-    <section class="form-section">
-      <h2>Formação escolar</h2>
-      <label>Escolaridade<textarea id="education" rows="2" maxlength="240" placeholder="Ex.: Ensino Médio completo — Escola — Cidade/UF"></textarea></label>
-    </section>
-
-    <section class="form-section">
-      <h2>Cursos</h2>
-      <label>Seus cursos<textarea id="courses" rows="3" maxlength="360" placeholder="Digite um curso por linha"></textarea></label>
-    </section>
-
-    <section class="form-section">
-      <h2>Experiência profissional</h2>
-      <p class="field-help">Preencha até quatro experiências. Cada informação tem seu próprio campo.</p>
-      <div class="experience-list">
-        <div class="experience-card">
-          <strong>Experiência 1</strong>
-          <label>Empresa<input id="exp1Company" maxlength="55" placeholder="Nome da empresa"></label>
-          <label>Cargo<input id="exp1Role" maxlength="45" placeholder="Cargo ou função"></label>
-          <div class="field-grid">
-            <label>Período<input id="exp1Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
-            <label>Cidade / UF<input id="exp1City" maxlength="40" placeholder="Cidade/UF"></label>
-          </div>
-        </div>
-        <div class="experience-card">
-          <strong>Experiência 2</strong>
-          <label>Empresa<input id="exp2Company" maxlength="55" placeholder="Nome da empresa"></label>
-          <label>Cargo<input id="exp2Role" maxlength="45" placeholder="Cargo ou função"></label>
-          <div class="field-grid">
-            <label>Período<input id="exp2Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
-            <label>Cidade / UF<input id="exp2City" maxlength="40" placeholder="Cidade/UF"></label>
-          </div>
-        </div>
-        <div class="experience-card">
-          <strong>Experiência 3</strong>
-          <label>Empresa<input id="exp3Company" maxlength="55" placeholder="Nome da empresa"></label>
-          <label>Cargo<input id="exp3Role" maxlength="45" placeholder="Cargo ou função"></label>
-          <div class="field-grid">
-            <label>Período<input id="exp3Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
-            <label>Cidade / UF<input id="exp3City" maxlength="40" placeholder="Cidade/UF"></label>
-          </div>
-        </div>
-        <div class="experience-card">
-          <strong>Experiência 4</strong>
-          <label>Empresa<input id="exp4Company" maxlength="55" placeholder="Nome da empresa"></label>
-          <label>Cargo<input id="exp4Role" maxlength="45" placeholder="Cargo ou função"></label>
-          <div class="field-grid">
-            <label>Período<input id="exp4Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
-            <label>Cidade / UF<input id="exp4City" maxlength="40" placeholder="Cidade/UF"></label>
-          </div>
-        </div>
-      </div>
-      <p class="field-help">As quatro experiências serão organizadas dentro do espaço fixo do currículo.</p>
-    </section>
 
     <section class="form-section photo-section">
       <h2>Fotografia</h2>
@@ -123,6 +48,108 @@
         <label>Enquadramento vertical<input id="posY" type="range" min="0" max="100" value="50"></label>
         <button id="removePhoto" class="secondary" type="button">Remover foto</button>
       </div>
+    </section>
+
+    <section class="form-section">
+      <h2>Dados pessoais</h2>
+      <label>Nome completo<input id="name" autocomplete="name" maxlength="70" placeholder="Digite seu nome completo"></label>
+      <label>Estado civil
+        <select id="civilStatus">
+          <option value="">Selecione ou digite abaixo</option>
+          <option>Solteiro</option><option>Casado</option><option>União estável</option><option>Divorciado</option>
+        </select>
+      </label>
+      <label>Outro estado civil (opcional)<input id="civilStatusOther" maxlength="35" placeholder="Digite se preferir"></label>
+      <label>Data de nascimento<input id="birthDate" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA"></label>
+      <label>Telefone / WhatsApp<input id="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="(63) 99999-9999"></label>
+      <label>E-mail<input id="email" type="email" maxlength="90" autocomplete="email" placeholder="seuemail@exemplo.com"></label>
+      <label>CNH (opcional)<input id="cnh" type="text" maxlength="8" autocomplete="off" placeholder="Ex.: A, B ou AB"></label>
+    </section>
+
+    <section class="form-section">
+      <h2>Endereço</h2>
+      <div class="field-grid city-uf-grid">
+        <label>Cidade<input id="city" maxlength="45" placeholder="Nome da cidade"></label>
+        <label>UF<input id="uf" maxlength="2" placeholder="TO" autocapitalize="characters"></label>
+      </div>
+      <label>Rua ou avenida<input id="address" maxlength="90" placeholder="Nome completo da rua ou avenida"></label>
+      <div class="field-grid">
+        <label>Número<input id="addressNumber" maxlength="12" placeholder="Nº da casa"></label>
+        <label>Complemento<input id="complement" maxlength="50" placeholder="Casa, apto., bloco..."></label>
+      </div>
+      <div class="field-grid">
+        <label>Bairro<input id="neighborhood" maxlength="45" placeholder="Seu bairro"></label>
+        <label>CEP<input id="cep" maxlength="9" placeholder="00000-000"></label>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <h2>Formação escolar</h2>
+      <label>Escolaridade
+        <select id="educationLevel">
+          <option value="">Selecione uma opção</option>
+          <option>Ensino fundamental incompleto</option>
+          <option>Ensino fundamental completo</option>
+          <option>Ensino médio incompleto</option>
+          <option>Ensino médio completo</option>
+          <option>Ensino superior completo</option>
+        </select>
+      </label>
+      <label>Complemento / outra formação (opcional)<textarea id="education" rows="2" maxlength="240" placeholder="Se quiser, digite escola, curso, instituição ou outra informação"></textarea></label>
+    </section>
+
+    <section class="form-section">
+      <h2>Cursos</h2>
+      <p class="field-help">Adicione quantos cursos desejar.</p>
+      <div id="coursesList" class="repeat-list">
+        <label>Curso 1<input class="course-input" maxlength="100" placeholder="Nome do curso"></label>
+      </div>
+      <button id="addCourseBtn" class="secondary add-item-btn" type="button">+ Adicionar outro curso</button>
+    </section>
+
+    <section class="form-section">
+      <h2>Experiência profissional</h2>
+      <p class="field-help">Cada informação tem seu próprio campo. Use o botão para adicionar quantas experiências precisar.</p>
+      <div class="experience-list" id="experienceList">
+        <div class="experience-card" data-experience-card>
+          <strong>Experiência 1</strong>
+          <label>Empresa<input id="exp1Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp1Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp1Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp1City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+        <div class="experience-card" data-experience-card>
+          <strong>Experiência 2</strong>
+          <label>Empresa<input id="exp2Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp2Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp2Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp2City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+        <div class="experience-card" data-experience-card>
+          <strong>Experiência 3</strong>
+          <label>Empresa<input id="exp3Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp3Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp3Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp3City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+        <div class="experience-card" data-experience-card>
+          <strong>Experiência 4</strong>
+          <label>Empresa<input id="exp4Company" maxlength="55" placeholder="Nome da empresa"></label>
+          <label>Cargo<input id="exp4Role" maxlength="45" placeholder="Cargo ou função"></label>
+          <div class="field-grid">
+            <label>Período<input id="exp4Period" maxlength="35" placeholder="Ex.: 10 meses"></label>
+            <label>Cidade / UF<input id="exp4City" maxlength="40" placeholder="Cidade/UF"></label>
+          </div>
+        </div>
+      </div>
+      <button id="addExperienceBtn" class="secondary add-item-btn" type="button">+ Adicionar outra experiência</button>
+      <p class="field-help">Adicione quantas experiências forem necessárias. O PDF continuará em uma página A4.</p>
     </section>
 
     <div class="actions">
